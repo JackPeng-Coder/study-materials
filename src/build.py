@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Build the complete DOCX. Usage: python src/build.py [--test-2026]"""
 import sys, os, re, json, importlib
 from pathlib import Path
@@ -56,6 +56,15 @@ def load_questions():
             mods.extend(m.QUESTIONS)
         except ModuleNotFoundError:
             continue
+    # 年份倒序；每一年内部先小题（单选、多选、填空），再大题（解答）。
+    # 同一类别内保持原稿的“按卷别、按题号”顺序（Python 的稳定排序）。
+    def _small_first(q):
+        small = 0 if q.qtype in ("单选", "多选", "填空") else 1
+        return (-q.year, small)
+    mods.sort(key=_small_first)
+    # 重新连续编号，使正文、索引与书签中的 Qxx 与新顺序一致。
+    for i, q in enumerate(mods, start=1):
+        q.id = f"Q{i:02d}"
     return mods
 
 
@@ -209,7 +218,7 @@ def add_front_matter(doc, stats):
                       subtitle="把近五年全国卷的圆锥曲线题，做成一本“可以自己先想、再对照多种思路”的案头书。")
     intro = [
         "圆锥曲线是高考数学解析几何的主阵地：它既考“定义与几何直观”，又考“方程与代数运算”，还常常承担压轴题的位置。复习时最怕两件事：一是题做得太散，不了解全国卷究竟反复考什么；二是题做对了，却只会一种设线联立的办法，换一个条件就无从下手。",
-        "本书以 **2022—2026 年高考数学全国卷** 为范围，逐卷挑选全部圆锥曲线试题，按年份倒序编排。同一道题在文科卷与理科卷（或不同卷别）中重复出现的，按“一题多卷”合并标注，既避免重复，也方便看出命题的继承关系。全书的每一道题都配有：**题目、作答留白、精确图像、答案速览、双栏多解解析、方法点评与易错提醒**。",
+        "本书以 **2022—2026 年高考数学全国卷** 为范围，逐卷挑选全部圆锥曲线试题，按年份倒序编排；每一年内部统一按“先小题（单选、多选、填空）、后大题（解答）”排列。同一道题在文科卷与理科卷（或不同卷别）中重复出现的，按“一题多卷”合并标注，既避免重复，也方便看出命题的继承关系。全书的每一道题都配有：**题目、作答留白、精确图像、答案速览、双栏多解解析、方法点评与易错提醒**。",
     ]
     for t in intro:
         p = doc.add_paragraph(); fmt_para(p, before=0, after=5, line=1.35, first=0.74)
@@ -340,8 +349,8 @@ def add_indexes(doc, stats, examples):
     sec = doc.add_section(WD_SECTION.NEW_PAGE)
     set_page(sec, landscape=True, top=1.4, bottom=1.3, left=1.5, right=1.5, header=0.7, footer=0.7)
     apply_header_footer(sec, 26.7)
-    add_front_heading(doc, "题目索引", kicker="QUESTION INDEX · 46 道真题 · 按年份倒序",
-                      subtitle="“方法标签”对应随后方法索引中的编码；“页码”为正文对应题目起始页。")
+    add_front_heading(doc, "题目索引", kicker="QUESTION INDEX · 46 道真题 · 每年先小题后大题",
+                      subtitle="按年份倒序；每年内部先小题（单选、多选、填空）后大题（解答）。“方法标签”对应方法索引编码，“页码”为正文起始页。")
     cols = [1.15, 1.05, 2.65, 1.65, 1.75, 1.25, 7.3, 4.4, 4.3, 1.2]
     headers = ["编号", "年份", "卷别", "原题号", "题型/分值", "曲线", "核心考点", "方法标签", "答案", "页码"]
     t = doc.add_table(rows=1, cols=len(headers)); t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -374,7 +383,7 @@ def add_indexes(doc, stats, examples):
         add_pageref(pp, f"q_{q.id}", "00", size=8.0, color=TEXT, bold=True)
     # footnote style
     p = doc.add_paragraph(); fmt_para(p, before=4, after=0, line=1.1)
-    add_inline(p, "注：①“卷别”中“全国甲（文/理）”等表示文理同题合并；② 2022 年全国乙卷理科第 11 题官方答案为 C，严格说 A、C 均可，详见 Q45 题解析；③“方法标签”编号说明见下一页。", size=7.8, color=MUTED)
+    add_inline(p, "注：①“卷别”中“全国甲（文/理）”等表示文理同题合并；② 2022 年全国乙卷理科第 11 题官方答案为 C，严格说 A、C 均可，详见 Q42 题解析；③“方法标签”编号说明见下一页。", size=7.8, color=MUTED)
 
     # 方法索引 new page (landscape)
     page_break(doc)
@@ -409,7 +418,7 @@ def add_indexes(doc, stats, examples):
             else:
                 add_inline(pp, val, size=7.6)
     p = doc.add_paragraph(); fmt_para(p, before=4, after=0, line=1.1)
-    add_inline(p, "读法示例：Q43 使用 M08、M18、M17 等方法，表示该题解析包含“抛物线参数方程”“函数与导数法”“基本不等式与柯西”；M25 仅在附录 A 的补充例题中出现（0 题 + 补 3），属于“正题未使用、以例题补足”的方法。", size=7.8, color=MUTED)
+    add_inline(p, "读法示例：Q45 使用 M08、M18、M17 等方法，表示该题解析包含“抛物线参数方程”“函数与导数法”“基本不等式与柯西”；M25 仅在附录 A 的补充例题中出现（0 题 + 补 3），属于“正题未使用、以例题补足”的方法。", size=7.8, color=MUTED)
 
 
 # ------------------------------------------------------------------ question rendering
@@ -440,7 +449,7 @@ def add_year_header(doc, year, stats):
     shade_paragraph(hp, LIGHT_TEAL); para_borders(hp, left=(TEAL, 18), space=4)
     hp.paragraph_format.left_indent = Cm(0.1)
     r = hp.add_run("本年题目速览"); set_run_font(r, size=10.0, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
-    r = hp.add_run(f"　共 {len(qs)} 道（去重合并口径）　·　页码可点击跳转"); set_run_font(r, size=8.0, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
+    r = hp.add_run(f"　共 {len(qs)} 道（先小题后大题）　·　页码可点击跳转"); set_run_font(r, size=8.0, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
     cols = [1.3, 3.7, 1.5, 1.2, 6.6, 2.2, 0.9]
     t = doc.add_table(rows=1, cols=7); t.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(t); set_table_width(t, 17.4, cols)
@@ -725,7 +734,7 @@ def add_analysis_section(doc, q):
             best_diff, best_k = diff, k
     if best_k >= len(q.methods) and not (q.notes or q.caution):
         best_k = max(1, len(q.methods) - 1)
-    compact = q.id in {"Q05", "Q06", "Q19", "Q22", "Q35"}
+    compact = q.id in {"Q04", "Q06", "Q19", "Q29", "Q43"}
     left_methods = list(enumerate(q.methods[:best_k], start=1))
     right_methods = list(enumerate(q.methods[best_k:], start=best_k + 1))
     if not right_methods:
