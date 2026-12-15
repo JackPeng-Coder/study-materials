@@ -1,0 +1,16 @@
+# downloaded source PDFs and extracted text (not redistributed)
+sources/
+
+# intermediate build files (docx before field update, PDF, page renders, contact sheets)
+build/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Office lock/temp files
+~$*.docx
+~$*.pdf
+*.tmp
