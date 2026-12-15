@@ -56,11 +56,11 @@ def load_questions():
             mods.extend(m.QUESTIONS)
         except ModuleNotFoundError:
             continue
-    # 年份倒序；每一年内部先小题（单选、多选、填空），再大题（解答）。
-    # 同一类别内保持原稿的“按卷别、按题号”顺序（Python 的稳定排序）。
+    # 整体先小题（单选、多选、填空），后大题（解答）；两类内部均按年份倒序。
+    # 同一类别、同一年份内保持原稿的“按卷别、按题号”顺序（Python 的稳定排序）。
     def _small_first(q):
         small = 0 if q.qtype in ("单选", "多选", "填空") else 1
-        return (-q.year, small)
+        return (small, -q.year)
     mods.sort(key=_small_first)
     # 重新连续编号，使正文、索引与书签中的 Qxx 与新顺序一致。
     for i, q in enumerate(mods, start=1):
@@ -218,7 +218,7 @@ def add_front_matter(doc, stats):
                       subtitle="把近五年全国卷的圆锥曲线题，做成一本“可以自己先想、再对照多种思路”的案头书。")
     intro = [
         "圆锥曲线是高考数学解析几何的主阵地：它既考“定义与几何直观”，又考“方程与代数运算”，还常常承担压轴题的位置。复习时最怕两件事：一是题做得太散，不了解全国卷究竟反复考什么；二是题做对了，却只会一种设线联立的办法，换一个条件就无从下手。",
-        "本书以 **2022—2026 年高考数学全国卷** 为范围，逐卷挑选全部圆锥曲线试题，按年份倒序编排；每一年内部统一按“先小题（单选、多选、填空）、后大题（解答）”排列。同一道题在文科卷与理科卷（或不同卷别）中重复出现的，按“一题多卷”合并标注，既避免重复，也方便看出命题的继承关系。全书的每一道题都配有：**题目、作答留白、精确图像、答案速览、双栏多解解析、方法点评与易错提醒**。",
+        "本书以 **2022—2026 年高考数学全国卷** 为范围，逐卷挑选全部圆锥曲线试题，按“先小题、后大题”分为两编；每一编内部均按年份倒序排列。小题包括单选、多选、填空，大题即解答题。同一道题在文科卷与理科卷（或不同卷别）中重复出现的，按“一题多卷”合并标注，既避免重复，也方便看出命题的继承关系。全书的每一道题都配有：**题目、作答留白、精确图像、答案速览、双栏多解解析、方法点评与易错提醒**。",
     ]
     for t in intro:
         p = doc.add_paragraph(); fmt_para(p, before=0, after=5, line=1.35, first=0.74)
@@ -349,8 +349,8 @@ def add_indexes(doc, stats, examples):
     sec = doc.add_section(WD_SECTION.NEW_PAGE)
     set_page(sec, landscape=True, top=1.4, bottom=1.3, left=1.5, right=1.5, header=0.7, footer=0.7)
     apply_header_footer(sec, 26.7)
-    add_front_heading(doc, "题目索引", kicker="QUESTION INDEX · 46 道真题 · 每年先小题后大题",
-                      subtitle="按年份倒序；每年内部先小题（单选、多选、填空）后大题（解答）。“方法标签”对应方法索引编码，“页码”为正文起始页。")
+    add_front_heading(doc, "题目索引", kicker="QUESTION INDEX · 46 道真题 · 整体先小题后大题",
+                      subtitle="整体先小题（单选、多选、填空）、后大题（解答）；两类内部均按年份倒序。“方法标签”对应方法索引编码，“页码”为正文起始页。")
     cols = [1.15, 1.05, 2.65, 1.65, 1.75, 1.25, 7.3, 4.4, 4.3, 1.2]
     headers = ["编号", "年份", "卷别", "原题号", "题型/分值", "曲线", "核心考点", "方法标签", "答案", "页码"]
     t = doc.add_table(rows=1, cols=len(headers)); t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -383,7 +383,7 @@ def add_indexes(doc, stats, examples):
         add_pageref(pp, f"q_{q.id}", "00", size=8.0, color=TEXT, bold=True)
     # footnote style
     p = doc.add_paragraph(); fmt_para(p, before=4, after=0, line=1.1)
-    add_inline(p, "注：①“卷别”中“全国甲（文/理）”等表示文理同题合并；② 2022 年全国乙卷理科第 11 题官方答案为 C，严格说 A、C 均可，详见 Q42 题解析；③“方法标签”编号说明见下一页。", size=7.8, color=MUTED)
+    add_inline(p, "注：①“卷别”中“全国甲（文/理）”等表示文理同题合并；② 2022 年全国乙卷理科第 11 题官方答案为 C，严格说 A、C 均可，详见 Q31 题解析；③“方法标签”编号说明见下一页。", size=7.8, color=MUTED)
 
     # 方法索引 new page (landscape)
     page_break(doc)
@@ -421,11 +421,140 @@ def add_indexes(doc, stats, examples):
     add_inline(p, "读法示例：Q45 使用 M08、M18、M17 等方法，表示该题解析包含“抛物线参数方程”“函数与导数法”“基本不等式与柯西”；M25 仅在附录 A 的补充例题中出现（0 题 + 补 3），属于“正题未使用、以例题补足”的方法。", size=7.8, color=MUTED)
 
 
+
+# ------------------------------------------------------------------ part dividers
+def _part_kicker(doc, text):
+    p = doc.add_paragraph(); fmt_para(p, before=0, after=4, line=1.0)
+    r = p.add_run(text); set_run_font(r, size=9.0, color=TEAL, bold=True, cn=CN_HEAD, en=EN_HEAD)
+
+
+def _part_title(doc, title, bookmark, subtitle, intro):
+    p = doc.add_paragraph(style="Heading 1")
+    r = p.add_run(title); set_run_font(r, size=28, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
+    style_heading1(p)
+    add_bookmark(p, bookmark, 8501 if bookmark == "part_I" else 8502)
+    sp = doc.add_paragraph(); fmt_para(sp, before=2, after=4, line=1.2)
+    add_inline(sp, subtitle, size=13.0, color=AMBER, bold=True, cn=CN_HEAD, en=EN_HEAD)
+    ip = doc.add_paragraph(); fmt_para(ip, before=0, after=7, line=1.32, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
+    add_inline(ip, intro, size=9.8)
+
+
+def _part_cards(doc, cards):
+    tbl = doc.add_table(rows=2, cols=len(cards)); tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    no_table_borders(tbl); set_table_width(tbl, 17.4, [17.4 / len(cards)] * len(cards))
+    for i, (num, lab, sub) in enumerate(cards):
+        c = tbl.cell(0, i); cell_shading(c, LIGHT_TEAL); cell_margins(c, 0.12, 0.03, 0.08, 0.08)
+        p = c.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(p, before=1, after=0, line=1.0)
+        r = p.add_run(num); set_run_font(r, size=22, color=TEAL, bold=True, cn=CN_HEAD, en=EN_HEAD)
+        c2 = tbl.cell(1, i); cell_shading(c2, LIGHT_TEAL); cell_margins(c2, 0.02, 0.10, 0.06, 0.06)
+        p = c2.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(p, before=0, after=0, line=1.0)
+        r = p.add_run(lab); set_run_font(r, size=8.8, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
+        p2 = c2.add_paragraph(); p2.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(p2, before=0, after=1, line=1.0)
+        r = p2.add_run(sub); set_run_font(r, size=7.2, color=MUTED)
+
+
+def add_part_divider_one(doc):
+    small = [q for q in QUESTIONS if q.qtype != "解答"]
+    years = sorted({q.year for q in small}, reverse=True)
+    small_paths = sum(len(q.methods) for q in small)
+    cnt = Counter(q.qtype for q in small)
+    sec = doc.add_section(WD_SECTION.NEW_PAGE); set_page(sec); apply_header_footer(sec, 17.4); set_cols(sec, 1, False)
+    _part_kicker(doc, "PART I · SMALL QUESTIONS · 选填先行")
+    _part_title(doc, "第一编　小题篇", "part_I", "先把定义、性质与快速运算做熟，再进入综合大题",
+                "本编收录 2022—2026 年全国卷圆锥曲线全部**小题**（单选、多选、填空），共 31 道。整体按年份倒序排列，每年只呈现该年的小题；该年的解答题统一放入第二编。小题重定义、几何性质与算理，建议限时 3—8 分钟完成，再对照解析。")
+    _part_cards(doc, [
+        (str(len(small)), "道小题", "单选 + 多选 + 填空"),
+        (str(len(years)), "个年份", "2026 → 2022"),
+        (f"{cnt.get('单选',0)} / {cnt.get('多选',0)} / {cnt.get('填空',0)}", "单选 / 多选 / 填空", "按题型分布"),
+        (str(small_paths), "条求解路径", "每题 2—3 条为主"),
+    ])
+    hp = doc.add_paragraph(); fmt_para(hp, before=12, after=3, line=1.12, keep_next=True)
+    shade_paragraph(hp, LIGHT_TEAL); para_borders(hp, left=(TEAL, 18), space=4)
+    hp.paragraph_format.left_indent = Cm(0.1)
+    r = hp.add_run("本编导航"); set_run_font(r, size=10.0, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
+    r = hp.add_run("　按年份倒序 · 页码可点击跳转"); set_run_font(r, size=8.0, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
+    cols = [1.4, 1.6, 9.8, 2.8, 1.8]
+    t = doc.add_table(rows=1, cols=5); t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    no_table_borders(t); set_table_width(t, 17.4, cols)
+    for j, h in enumerate(["年份", "小题数", "涉及全国卷", "首题", "起始页"]):
+        c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.06, 0.06, 0.10, 0.10)
+        pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
+        rr = pp.add_run(h); set_run_font(rr, size=8.4, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+    for i, y in enumerate(years, start=1):
+        qs = [q for q in small if q.year == y]
+        first = qs[0]
+        row = t.add_row()
+        vals = [str(y), str(len(qs)), "、".join(dict.fromkeys(short_paper(q.paper) for q in qs)), first.id]
+        for j, val in enumerate(vals):
+            c = row.cells[j]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
+            pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if j != 2 else WD_ALIGN_PARAGRAPH.LEFT
+            fmt_para(pp, before=0, after=0, line=1.05)
+            add_inline(pp, val, size=8.3, color=TEXT)
+        c = row.cells[4]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
+        pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
+        add_pageref(pp, f"q_{first.id}", "00", size=8.3, color=TEXT, bold=True)
+    p = doc.add_paragraph(); fmt_para(p, before=8, after=0, line=1.25)
+    add_inline(p, "**建议**：先用 3—8 分钟独立完成，再读“答案速览”和双栏解析；若一道小题用了超过 8 分钟，说明入口选错，优先回看“方法标签”中更轻的定义法、几何法或特殊值法。", size=8.8, color=MUTED)
+
+
+def add_part_divider_two(doc):
+    big = [q for q in QUESTIONS if q.qtype == "解答"]
+    years = sorted({q.year for q in big}, reverse=True)
+    big_paths = sum(len(q.methods) for q in big)
+    sec = doc.add_section(WD_SECTION.NEW_PAGE); set_page(sec); apply_header_footer(sec, 17.4); set_cols(sec, 1, False)
+    _part_kicker(doc, "PART II · FREE RESPONSE · 综合表达")
+    _part_title(doc, "第二编　大题篇", "part_II", "从“会算”到“会写”：条件翻译、代数变形、最值与证明",
+                "本编收录 2022—2026 年全国卷圆锥曲线全部**解答题**，共 15 道。整体仍按年份倒序；每题独立成页，保留完整的设问、作答留白、精确图像与双栏多解。大题的关键不是“算完”，而是把面积、斜率、角度、向量、轨迹等条件翻译成最合适的代数结构，并把等号、范围与分类讨论写清楚。")
+    _part_cards(doc, [
+        (str(len(big)), "道解答题", "五年全国卷全部大题"),
+        (str(len(years)), "个年份", "2026 → 2022"),
+        ("1", "道 / 套", "每套全国卷的圆锥曲线大题"),
+        (str(big_paths), "条求解路径", "每题 3—8 条为主"),
+    ])
+    hp = doc.add_paragraph(); fmt_para(hp, before=12, after=3, line=1.12, keep_next=True)
+    shade_paragraph(hp, LIGHT_TEAL); para_borders(hp, left=(TEAL, 18), space=4)
+    hp.paragraph_format.left_indent = Cm(0.1)
+    r = hp.add_run("本编题目总览"); set_run_font(r, size=10.0, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
+    r = hp.add_run("　按年份倒序 · 页码可点击跳转"); set_run_font(r, size=8.0, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
+    cols = [1.0, 0.8, 3.2, 1.6, 1.0, 5.6, 3.2, 1.0]
+    t = doc.add_table(rows=1, cols=8); t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    no_table_borders(t); set_table_width(t, 17.4, cols)
+    for j, h in enumerate(["编号", "年份", "卷别", "原题号", "曲线", "核心考点", "方法标签", "页"]):
+        c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.025, 0.025, 0.05, 0.05)
+        pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
+        rr = pp.add_run(h); set_run_font(rr, size=7.5, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+    for i, q in enumerate(big, start=1):
+        row = t.add_row()
+        topic_short = "；".join([x for x in q.topics.split("；") if x][:2])
+        codes = q.method_codes[:4]
+        method_short = " ".join(codes) + ("…" if len(q.method_codes) > 4 else "")
+        vals = [q.id, str(q.year), short_paper(q.paper), q.qno, q.curve, topic_short, method_short]
+        for j, val in enumerate(vals):
+            c = row.cells[j]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.025, 0.025, 0.05, 0.05)
+            pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=0.99)
+            pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if j in (0, 1, 3, 4) else WD_ALIGN_PARAGRAPH.LEFT
+            if j == 0:
+                add_inline(pp, val, size=7.4, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
+            elif j == 4:
+                add_inline(pp, val, size=7.4, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
+            elif j == 6:
+                add_inline(pp, val, size=7.1, color=TEAL_D, cn=CN_HEAD, en=EN_HEAD)
+            else:
+                add_inline(pp, val, size=7.4)
+        c = row.cells[7]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.025, 0.025, 0.05, 0.05)
+        pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
+        add_pageref(pp, f"q_{q.id}", "00", size=7.5, color=TEXT, bold=True)
+    p = doc.add_paragraph(); fmt_para(p, before=5, after=0, line=1.2)
+    add_inline(p, "**建议**：先按年份成套完成，再回到第一编补小题；二轮复习时按方法索引横向串联，把“面积比”“定点定值”“轨迹与分类”“角度与最值”分别做成专题。", size=8.3, color=MUTED)
+
+
 # ------------------------------------------------------------------ question rendering
-def add_year_header(doc, year, stats):
+def add_year_header(doc, year, stats, qs=None):
     from content.year_intros import YEAR_INTROS
     intro = YEAR_INTROS.get(year, {})
-    title = f"{year} 年 · {intro.get('papers', '全国卷')}"
+    if qs is None:
+        qs = [x for x in QUESTIONS if x.year == year and x.qtype != "解答"]
+    title = f"{year} 年 · {intro.get('papers', '全国卷')} · 小题"
     p = doc.add_paragraph(style="Heading 1")
     r = p.add_run(title)
     set_run_font(r, size=17.5 if len(title) > 22 else 20, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
@@ -443,13 +572,12 @@ def add_year_header(doc, year, stats):
             bp = doc.add_paragraph(); fmt_para(bp, before=0, after=0.8, line=1.17, left=0.34, hanging=0.28)
             r = bp.add_run("▸ "); set_run_font(r, size=8.2, color=AMBER_B, bold=True)
             add_inline(bp, b, size=8.5, color=TEXT)
-    # 本年题目速览
-    qs = [x for x in QUESTIONS if x.year == year]
+    # 本年小题速览（本编只排小题；解答题见第二编）
     hp = doc.add_paragraph(); fmt_para(hp, before=9, after=3, line=1.12, keep_next=True)
     shade_paragraph(hp, LIGHT_TEAL); para_borders(hp, left=(TEAL, 18), space=4)
     hp.paragraph_format.left_indent = Cm(0.1)
-    r = hp.add_run("本年题目速览"); set_run_font(r, size=10.0, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
-    r = hp.add_run(f"　共 {len(qs)} 道（先小题后大题）　·　页码可点击跳转"); set_run_font(r, size=8.0, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
+    r = hp.add_run("本年小题速览"); set_run_font(r, size=10.0, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
+    r = hp.add_run(f"　共 {len(qs)} 道　·　本年解答题见第二编　·　页码可点击跳转"); set_run_font(r, size=7.8, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
     cols = [1.3, 3.7, 1.5, 1.2, 6.6, 2.2, 0.9]
     t = doc.add_table(rows=1, cols=7); t.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(t); set_table_width(t, 17.4, cols)
@@ -475,6 +603,8 @@ def add_year_header(doc, year, stats):
         c = row.cells[6]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
         add_pageref(pp, f"q_{x.id}", "00", size=8.1, color=TEXT, bold=True)
+    tip = doc.add_paragraph(); fmt_para(tip, before=4, after=0, line=1.2)
+    add_inline(tip, "本编先列本年全部小题；本年解答题统一收录在第二编“大题篇”。", size=7.8, color=MUTED)
 
 
 def add_question_header(doc, q, idx, total=None):
@@ -590,7 +720,7 @@ def add_figure(doc, q):
     max_h = 9.6 if aspect > 1.25 else 10.4
     if q.display_year:
         max_w, max_h = 14.4, 7.1
-    elif q.id == "Q06":
+    elif q.id == "Q33":
         max_w, max_h = 13.2, 7.7
     width_cm = min(max_w, max_h * aspect)
     height_cm = width_cm / aspect
@@ -734,7 +864,7 @@ def add_analysis_section(doc, q):
             best_diff, best_k = diff, k
     if best_k >= len(q.methods) and not (q.notes or q.caution):
         best_k = max(1, len(q.methods) - 1)
-    compact = q.id in {"Q04", "Q06", "Q19", "Q29", "Q43"}
+    compact = q.id in {"Q04", "Q33", "Q38", "Q39", "Q43"}
     left_methods = list(enumerate(q.methods[:best_k], start=1))
     right_methods = list(enumerate(q.methods[best_k:], start=best_k + 1))
     if not right_methods:
@@ -863,18 +993,24 @@ def build(out_path, only_2026=False):
     add_front_matter(doc, stats)
     if EXAMPLES:
         add_indexes(doc, stats, EXAMPLES)
-    # body
-    cur_year = None
+    # body: Part I (all objective questions, years descending), then Part II (all free-response, years descending)
+    small_qs = [q for q in QUESTIONS if q.qtype != "解答"]
+    big_qs = [q for q in QUESTIONS if q.qtype == "解答"]
     idx = 0
-    for q in QUESTIONS:
-        if q.year != cur_year:
-            # year opener page
+    add_part_divider_one(doc)
+    for y in sorted({q.year for q in small_qs}, reverse=True):
+        yqs = [q for q in small_qs if q.year == y]
+        sec = doc.add_section(WD_SECTION.NEW_PAGE); set_page(sec)
+        apply_header_footer(sec, 17.4)
+        set_cols(sec, 1, False)
+        add_year_header(doc, y, stats, yqs)
+        for q in yqs:
             sec = doc.add_section(WD_SECTION.NEW_PAGE); set_page(sec)
-            apply_header_footer(sec, 17.4)
             set_cols(sec, 1, False)
-            add_year_header(doc, q.year, stats)
-            cur_year = q.year
-        # each question starts on a new portrait page
+            idx += 1
+            add_question(doc, q, idx)
+    add_part_divider_two(doc)
+    for q in big_qs:
         sec = doc.add_section(WD_SECTION.NEW_PAGE); set_page(sec)
         set_cols(sec, 1, False)
         idx += 1
@@ -891,6 +1027,7 @@ if __name__ == "__main__":
     out = ROOT / ("build/test_2026.docx" if only_2026 else "build/近五年高考数学全国卷圆锥曲线多解精析.docx")
     st = build(out, only_2026=only_2026)
     print("saved", out, "questions", len(QUESTIONS), "method_blocks", st["n_methods_blocks"])
+
 
 
 
