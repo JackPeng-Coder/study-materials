@@ -788,7 +788,7 @@ def _render_method_in_cell(cell, state, m, mi, compact=False):
     fmt_para(mp, before=0 if mi == 1 else (3.0 if compact else 4.0), after=1.6 if compact else 2.0, line=1.14, keep_next=True)
     shade_paragraph(mp, "F1F7F6")
     para_borders(mp, left=(TEAL, 18), space=4)
-    mp.paragraph_format.left_indent = Cm(0.08)
+    mp.paragraph_format.left_indent = Cm(0.22)
     r = mp.add_run(f"解法{mi}　"); set_run_font(r, size=8.2, color=AMBER, bold=True, cn=CN_HEAD, en=EN_HEAD)
     add_inline(mp, m.title, size=9.1 if compact else 9.4, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     tagtxt = "  〔" + " · ".join(m.tags) + "〕"
@@ -823,7 +823,7 @@ def _render_notes_in_cell(cell, state, q, compact=False):
     after = 1.0 if compact else 2.0
     np_ = _cell_add_para(cell, state); fmt_para(np_, before=3.2 if compact else 5.0, after=1.6 if compact else 2.2, line=1.14, keep_next=True)
     shade_paragraph(np_, LIGHT_AMBER); para_borders(np_, left=(AMBER_B, 18), space=4)
-    np_.paragraph_format.left_indent = Cm(0.08)
+    np_.paragraph_format.left_indent = Cm(0.22)
     r = np_.add_run("方法点评与易错提醒"); set_run_font(r, size=9.2, color=AMBER, bold=True, cn=CN_HEAD, en=EN_HEAD)
     for note in q.notes:
         p = _cell_add_para(cell, state); fmt_para(p, before=0, after=after, line=lh, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
