@@ -24,18 +24,32 @@ FIG = ASSETS / "figures"
 COVER = ASSETS / "cover"
 
 NAVY = "102A43"
-TEAL = "0F766E"
-TEAL_D = "0B5F59"
-AMBER = "B45309"
-AMBER_B = "D97706"
+TEAL = "102A43"
+TEAL_D = "102A43"
+AMBER = "334E68"
+AMBER_B = "52606D"
 TEXT = "1F2937"
 MUTED = "6B7280"
-LIGHT = "F8FAFC"
-LIGHT_TEAL = "EAF6F4"
-LIGHT_AMBER = "FFF8E7"
-LIGHT_GRAY = "F3F4F6"
-ROSE = "B42318"
+LIGHT = "FFFFFF"
+LIGHT_TEAL = "FFFFFF"
+LIGHT_AMBER = "FFFFFF"
+LIGHT_GRAY = "FFFFFF"
+ROSE = "102A43"
 BORDER = "D9E2EC"
+_REDUNDANT_WHOLE = re.compile(r'^\s*(?:故选|故填|故答案为|答案[：:]|综上[，,]?\s*(?:故选|选))\s*[^。]{0,90}。?\s*$')
+_REDUNDANT_TAIL = re.compile(r'\s*(?:故|所以|因此|综上[，,]?\s*)?(?:故选|故填)\s*[^。]{0,60}。\s*$')
+
+
+def _clean_redundant(text):
+    if not isinstance(text, str):
+        return text
+    if _REDUNDANT_WHOLE.match(text):
+        return ""
+    text = _REDUNDANT_TAIL.sub("", text).rstrip()
+    text = re.sub(r'(?:这提示我们|考场上)[^。]*。', '', text)
+    return text.strip()
+
+
 def short_paper(paper):
     """Remove the parenthetical (文9/理8)-style suffix that repeats qno."""
     return re.sub(r"（[^）]*\d[^）]*）", "", paper).strip()
@@ -214,63 +228,18 @@ def add_front_matter(doc, stats):
     set_page(sec)
     apply_header_footer(sec, 17.4)
     # ---- 编写说明
-    add_front_heading(doc, "编写说明", kicker="PREFACE · 写给正在备战高考的你",
-                      subtitle="把近五年全国卷的函数与导数题，做成一本“可以自己先想、再对照多种思路”的案头书。")
+    add_front_heading(doc, "编写说明", kicker="PREFACE",
+                      subtitle="2022—2026 年全国卷函数与导数真题 · 先小题，后大题")
     intro = [
-        "函数与导数是高考数学的主干，也是区分度最高的板块之一：小题考切线、单调性、极值、零点与大小比较，大题则把单调性讨论、恒成立、零点估计、极值点偏移与数列放缩串在一起。复习时最怕两件事：一是题做得太散，不清楚全国卷究竟反复考什么；二是题做对了，却只会一种“求导—列表—算端点”的流程，遇到含参、隐零点或结构不对称就无从下手。",
-        "本书以 **2022—2026 年高考数学全国卷** 为范围，逐卷挑选函数与导数试题，按“先小题、后大题”分为两编；每一编内部均按年份倒序排列。小题包括单选、多选、填空，大题即解答题。同一道题在文科卷与理科卷中重复出现的，按“一题多卷”合并标注；同源但设问不同的文理变式（如 2023 年全国乙卷文 20 与理 21）则分别保留、互相参看。全书的每一道题都配有：**题目、作答留白、精确图像、答案速览、双栏多解解析、方法点评与易错提醒**。",
+        "本书收录 **2022—2026 年高考数学全国卷** 函数与导数小题 29 道、解答题 21 道（50 道去重真题），先小题、后大题，两类内部按年份倒序。每题附**题目、作答留白、精确图像、答案速览、双栏多解与易错提醒**。",
+        "文理同题合并标注；同源但设问不同的变式（如 2023 年全国乙卷文 20 与理 21）分别保留。",
     ]
     for t in intro:
         p = doc.add_paragraph(); fmt_para(p, before=0, after=4, line=1.30, first=0.74)
         add_inline(p, t, size=10.0)
-    cards = [
-        (str(stats["n_papers"]), "套全国卷", "2022—2026 全部全国卷"),
-        (str(stats["n_occurrences"]), "个卷面题次", "含文理同题与同源变式"),
-        (str(stats["n_questions"]), "道去重真题", "一题多卷合并统计"),
-        (str(stats["n_methods_blocks"]), "条求解路径", "每题至少 2—6 条思路"),
-        (str(stats["n_figures"]), "幅精确图像", "逐题按函数式精确绘制"),
-    ]
-    tbl = doc.add_table(rows=2, cols=len(cards)); tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    no_table_borders(tbl); set_table_width(tbl, 17.4, [17.4 / len(cards)] * len(cards))
-    for i, (num, lab, sub) in enumerate(cards):
-        c = tbl.cell(0, i); cell_shading(c, LIGHT_TEAL); cell_margins(c, 0.14, 0.04, 0.10, 0.10)
-        p = c.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(p, before=2, after=0, line=1.0)
-        r = p.add_run(num); set_run_font(r, size=20, color=TEAL, bold=True, cn=CN_HEAD, en=EN_HEAD)
-        c2 = tbl.cell(1, i); cell_shading(c2, LIGHT_TEAL); cell_margins(c2, 0.02, 0.12, 0.08, 0.08)
-        p = c2.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(p, before=0, after=1, line=1.0)
-        r = p.add_run(lab); set_run_font(r, size=9, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
-        p2 = c2.add_paragraph(); p2.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(p2, before=0, after=2, line=1.0)
-        r = p2.add_run(sub); set_run_font(r, size=7.2, color=MUTED)
-    sp = doc.add_paragraph(); fmt_para(sp, before=0, after=2, line=1.0); r = sp.add_run(""); set_run_font(r, size=3)
+    p = doc.add_paragraph(); fmt_para(p, before=6, after=2, line=1.3)
+    add_inline(p, "体例：每题依次为题目、作答留白、精确图像、答案速览、双栏多解与易错提醒；卷首为题目索引与方法索引，卷末为方法补遗与公式速查。", size=9.6)
 
-    sections_text = [
-        ("01  题目与留白", "题干完整保留，选择题选项齐全；题下留出 2.8—5.0 cm 的作答留白。建议先遮住后文，限时独立完成，再对照解析。"),
-        ("02  精确图像", "每道题至少配一幅函数图像，均按题目解析式、切线、极值点、零点与关键交点精确绘制，并标注关键位置；多情形题目配分区图。"),
-        ("03  双栏多解", "解析区采用双栏排版并带分隔线。每道题给出 2—5 条求解路径，既保留“求导—列表—比较端点”的通法，也尽量呈现分离参数、同构、隐零点、切线放缩、对称构造等更轻或更本质的视角。"),
-        ("04  索引与补遗", "卷首有题目索引与方法索引，均可按图索骥。正题未充分展开的隐零点、极值点偏移、微分方程背景构造等方法，在附录 A 以补充例题呈现；附录 B 为公式与常用不等式速查。"),
-        ("05  多选与开放题", "多选题按选项逐项判断，并尽量用特殊值、反例、对称性或图象提速；新定义与结构不良题给出完整的“翻译—构造—验证”过程。"),
-        ("06  严谨性说明", "所有答案均经独立验算，并与公开参考答案核对；含参讨论的临界值、等号成立条件与定义域均在解析中明确交代。文理同题在题头标注两卷题号，卷面题次仍按 52 计。"),
-    ]
-    tbl = doc.add_table(rows=3, cols=2); tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    no_table_borders(tbl); set_table_width(tbl, 17.4, [8.55, 8.55])
-    for idx, (h, body) in enumerate(sections_text):
-        rr, cc = divmod(idx, 2)
-        c = tbl.cell(rr, cc); cell_shading(c, "F8FAFC"); cell_margins(c, 0.15, 0.15, 0.2, 0.2)
-        p = c.paragraphs[0]; fmt_para(p, before=1, after=2, line=1.15, keep_next=True)
-        r = p.add_run(h); set_run_font(r, size=9.4, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
-        p2 = c.add_paragraph(); fmt_para(p2, before=0, after=2, line=1.24, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
-        add_inline(p2, body, size=8.5)
-    p = doc.add_paragraph(); fmt_para(p, before=9, after=3, line=1.2, keep_next=True)
-    r = p.add_run("使用建议"); set_run_font(r, size=11.5, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
-    tips = [
-        "**第一轮（按年份）**：每个年份先集中完成，检测自己在该年份全国卷中的真实水平；做完一题立即对照“答案速览”，错题再读解析。",
-        "**第二轮（按方法）**：利用方法索引，把同一方法的题目串联起来，例如集中读“分离参数与值域”“隐零点与整体代换”“极值点偏移与对称构造”，形成方法模块。",
-        "**第三轮（限时与表达）**：解答题只看题干与图，独立写出完整步骤后，再与本书的双栏解析对照，重点看“定义域在哪里”“参数分界怎么来”“等号为何取到”。",
-    ]
-    for t in tips:
-        p = doc.add_paragraph(); fmt_para(p, before=0, after=2, line=1.28, left=0.42, hanging=0.36)
-        r = p.add_run("▪ "); set_run_font(r, size=9, color=AMBER_B, bold=True)
-        add_inline(p, t, size=9.3)
     # ---- 考情总览 (new page)
     page_break(doc)
     add_front_heading(doc, "五年考情总览", kicker="OVERVIEW · 2022—2026",
@@ -281,21 +250,6 @@ def add_front_matter(doc, stats):
         add_picture_fit(p, stats_img, max_w=14.2, max_h=8.4)
         cap = doc.add_paragraph(); cap.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(cap, before=0, after=8)
         r = cap.add_run("图 0-1　2022—2026 年全国卷函数与导数真题的年份、板块与题型分布"); set_run_font(r, size=8.4, color=MUTED)
-    insights = [
-        ("命题主线", "小题围绕“切线、单调性、极值、零点、比较大小”高频轮动；大题则以含参单调性讨论、恒成立与零点问题为主干，并在指对混合、三角混合、抽象函数与数列放缩处不断换壳。"),
-        ("难度结构", "每年全国卷通常保持“2—3 道小题 + 1—2 道解答题”的导数配置。小题重求导运算与选项策略；解答题重分类讨论、必要性探路与证明表达。2025 全国一卷第 16 题把数列与多项式求导结合，2026 全国一卷第 19 题以集合语言考抽象函数，代表“函数与导数 + 新定义/数列”的综合方向。"),
-        ("方法趋势", "“求导—列表—比较端点”仍是通法，但只靠它越来越不够：恒成立问题优先分离参数；双零点与极值点问题常用对称构造；指对不同构优先同构；含超越方程的最值常用隐零点整体代换；临界参数则先用端点效应探路。"),
-        ("复习建议", "① 先把基本求导、切线、单调性、极值与最值练成条件反射；② 再练含参分类讨论与分离参数的规范书写；③ 最后按本书方法索引补上同构、隐零点、极值点偏移、切线放缩与数列放缩，做到“通法保底、巧法提速”。"),
-    ]
-    tbl = doc.add_table(rows=2, cols=2); tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    no_table_borders(tbl); set_table_width(tbl, 17.4, [8.7, 8.7])
-    for i, (h, body) in enumerate(insights):
-        r0, c0 = divmod(i, 2)
-        c = tbl.cell(r0, c0); cell_shading(c, LIGHT if i % 2 == 0 else "FBFCFD"); cell_margins(c, 0.14, 0.14, 0.2, 0.2)
-        p = c.paragraphs[0]; fmt_para(p, before=1, after=2, line=1.15, keep_next=True)
-        r = p.add_run(h); set_run_font(r, size=9.8, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
-        p2 = c.add_paragraph(); fmt_para(p2, before=0, after=1, line=1.24, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
-        add_inline(p2, body, size=8.5)
     p = doc.add_paragraph(); fmt_para(p, before=9, after=3, line=1.2, keep_next=True)
     r = p.add_run("表 0-1　分年份统计"); set_run_font(r, size=10.0, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     year_rows = []
@@ -319,9 +273,9 @@ def add_front_matter(doc, stats):
     t = doc.add_table(rows=1 + len(year_rows), cols=4); t.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(t); set_table_width(t, 17.4, [2.2, 2.4, 6.4, 6.4])
     for j, h in enumerate(["年份", "去重题数", "涉及全国卷", "板块分布"]):
-        c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.08, 0.08, 0.12, 0.12)
+        c = t.cell(0, j); cell_shading(c, "FFFFFF"); cell_borders(c, bottom=(BORDER, 8, "single")); cell_margins(c, 0.08, 0.08, 0.12, 0.12)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
-        rr = pp.add_run(h); set_run_font(rr, size=8.6, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+        rr = pp.add_run(h); set_run_font(rr, size=8.6, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     for i, row in enumerate(year_rows, start=1):
         for j, val in enumerate(row):
             c = t.cell(i, j); cell_shading(c, LIGHT if i % 2 else "FFFFFF"); cell_margins(c, 0.06, 0.06, 0.12, 0.12)
@@ -348,16 +302,16 @@ def add_indexes(doc, stats, examples):
     t = doc.add_table(rows=1, cols=len(headers)); t.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(t); set_table_width(t, sum(cols), cols)
     for j, h in enumerate(headers):
-        c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.05, 0.05, 0.06, 0.06)
+        c = t.cell(0, j); cell_shading(c, "FFFFFF"); cell_borders(c, bottom=(BORDER, 8, "single")); cell_margins(c, 0.05, 0.05, 0.06, 0.06)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
-        rr = pp.add_run(h); set_run_font(rr, size=8.0, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+        rr = pp.add_run(h); set_run_font(rr, size=8.0, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     set_repeat_header(t.rows[0])
     for i, q in enumerate(QUESTIONS, start=1):
         row = t.add_row()
         vals = [q.id, str(q.year), short_paper(q.paper), q.qno, f"{q.qtype}/{q.score}", q.curve, q.topics,
                 " ".join(q.method_codes), q.short_answer or q.answer]
         for j, val in enumerate(vals):
-            c = row.cells[j]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.04, 0.04, 0.06, 0.06)
+            c = row.cells[j]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.04, 0.04, 0.06, 0.06)
             pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=1.02)
             pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if j in (0, 1, 2, 3, 4, 5) else WD_ALIGN_PARAGRAPH.LEFT
             if j == 0:
@@ -370,7 +324,7 @@ def add_indexes(doc, stats, examples):
                 add_inline(pp, val, size=7.3)
             else:
                 add_inline(pp, val, size=7.7)
-        c = row.cells[9]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.04, 0.04, 0.06, 0.06)
+        c = row.cells[9]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.04, 0.04, 0.06, 0.06)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
         add_pageref(pp, f"q_{q.id}", "00", size=8.0, color=TEXT, bold=True)
     p = doc.add_paragraph(); fmt_para(p, before=4, after=0, line=1.1)
@@ -385,9 +339,9 @@ def add_indexes(doc, stats, examples):
     mt = doc.add_table(rows=1, cols=len(mheaders)); mt.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(mt); set_table_width(mt, sum(mcols), mcols)
     for j, h in enumerate(mheaders):
-        c = mt.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.05, 0.05, 0.07, 0.07)
+        c = mt.cell(0, j); cell_shading(c, "FFFFFF"); cell_borders(c, bottom=(BORDER, 8, "single")); cell_margins(c, 0.05, 0.05, 0.07, 0.07)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
-        rr = pp.add_run(h); set_run_font(rr, size=8.0, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+        rr = pp.add_run(h); set_run_font(rr, size=8.0, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     set_repeat_header(mt.rows[0])
     for i, (code, name, desc, use) in enumerate(METHODS, start=1):
         row = mt.add_row()
@@ -397,7 +351,7 @@ def add_indexes(doc, stats, examples):
         freq = f"{len(qids)} 题" + (f" + 补 {len(aids)}" if aids else "")
         vals = [code, name, desc, use, ids, freq]
         for j, val in enumerate(vals):
-            c = row.cells[j]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.04, 0.04, 0.07, 0.07)
+            c = row.cells[j]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.04, 0.04, 0.07, 0.07)
             pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=1.03)
             pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if j in (0, 5) else WD_ALIGN_PARAGRAPH.LEFT
             if j == 0:
@@ -443,6 +397,9 @@ def _part_cards(doc, cards):
         r = p2.add_run(sub); set_run_font(r, size=7.2, color=MUTED)
 
 
+_part_cards = lambda *a, **k: None
+
+
 def add_part_divider_one(doc):
     small = [q for q in QUESTIONS if q.qtype != "解答"]
     years = sorted({q.year for q in small}, reverse=True)
@@ -467,20 +424,20 @@ def add_part_divider_one(doc):
     t = doc.add_table(rows=1, cols=5); t.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(t); set_table_width(t, 17.4, cols)
     for j, h in enumerate(["年份", "小题数", "涉及全国卷", "首题", "起始页"]):
-        c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.06, 0.06, 0.10, 0.10)
+        c = t.cell(0, j); cell_shading(c, "FFFFFF"); cell_borders(c, bottom=(BORDER, 8, "single")); cell_margins(c, 0.06, 0.06, 0.10, 0.10)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
-        rr = pp.add_run(h); set_run_font(rr, size=8.4, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+        rr = pp.add_run(h); set_run_font(rr, size=8.4, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     for i, y in enumerate(years, start=1):
         qs = [q for q in small if q.year == y]
         first = qs[0]
         row = t.add_row()
         vals = [str(y), str(len(qs)), "、".join(dict.fromkeys(short_paper(q.paper) for q in qs)), first.id]
         for j, val in enumerate(vals):
-            c = row.cells[j]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
+            c = row.cells[j]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
             pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if j != 2 else WD_ALIGN_PARAGRAPH.LEFT
             fmt_para(pp, before=0, after=0, line=1.05)
             add_inline(pp, val, size=8.3, color=TEXT)
-        c = row.cells[4]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
+        c = row.cells[4]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
         add_pageref(pp, f"q_{first.id}", "00", size=8.3, color=TEXT, bold=True)
     p = doc.add_paragraph(); fmt_para(p, before=8, after=0, line=1.25)
@@ -510,9 +467,9 @@ def add_part_divider_two(doc):
     t = doc.add_table(rows=1, cols=8); t.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(t); set_table_width(t, 17.4, cols)
     for j, h in enumerate(["编号", "年份", "卷别", "原题号", "板块", "核心考点", "方法标签", "页"]):
-        c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.025, 0.025, 0.05, 0.05)
+        c = t.cell(0, j); cell_shading(c, "FFFFFF"); cell_borders(c, bottom=(BORDER, 8, "single")); cell_margins(c, 0.025, 0.025, 0.05, 0.05)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
-        rr = pp.add_run(h); set_run_font(rr, size=7.4, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+        rr = pp.add_run(h); set_run_font(rr, size=7.4, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     for i, q in enumerate(big, start=1):
         row = t.add_row()
         topic_short = "；".join([x for x in q.topics.split("；") if x][:2])
@@ -520,7 +477,7 @@ def add_part_divider_two(doc):
         method_short = " ".join(codes) + ("…" if len(q.method_codes) > 3 else "")
         vals = [q.id, str(q.year), short_paper(q.paper), q.qno, q.curve, topic_short, method_short]
         for j, val in enumerate(vals):
-            c = row.cells[j]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.012, 0.012, 0.04, 0.03)
+            c = row.cells[j]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.012, 0.012, 0.04, 0.03)
             pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=0.92)
             pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if j in (0, 1, 3, 4) else WD_ALIGN_PARAGRAPH.LEFT
             if j == 0:
@@ -531,7 +488,7 @@ def add_part_divider_two(doc):
                 add_inline(pp, val, size=6.8, color=TEAL_D, cn=CN_HEAD, en=EN_HEAD)
             else:
                 add_inline(pp, val, size=7.0)
-        c = row.cells[7]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.025, 0.025, 0.05, 0.05)
+        c = row.cells[7]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.025, 0.025, 0.05, 0.05)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
         add_pageref(pp, f"q_{q.id}", "00", size=7.5, color=TEXT, bold=True)
     p = doc.add_paragraph(); fmt_para(p, before=5, after=0, line=1.2)
@@ -572,14 +529,14 @@ def add_year_header(doc, year, stats, qs=None):
     t = doc.add_table(rows=1, cols=7); t.alignment = WD_TABLE_ALIGNMENT.CENTER
     no_table_borders(t); set_table_width(t, 17.4, cols)
     for j, h in enumerate(["编号", "卷别·题号", "题型", "板块", "核心考点", "方法标签", "页"]):
-        c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.06, 0.06, 0.08, 0.08)
+        c = t.cell(0, j); cell_shading(c, "FFFFFF"); cell_borders(c, bottom=(BORDER, 8, "single")); cell_margins(c, 0.06, 0.06, 0.08, 0.08)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
-        rr = pp.add_run(h); set_run_font(rr, size=8.2, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+        rr = pp.add_run(h); set_run_font(rr, size=8.2, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     for i, x in enumerate(qs, start=1):
         row = t.add_row()
         vals = [x.id, f"{short_paper(x.paper)}·{x.qno}", x.qtype, x.curve, x.topics, " ".join(x.method_codes)]
         for j, val in enumerate(vals):
-            c = row.cells[j]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.03, 0.03, 0.07, 0.07)
+            c = row.cells[j]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.03, 0.03, 0.07, 0.07)
             pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=1.02)
             pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if j in (0, 1, 2, 3) else WD_ALIGN_PARAGRAPH.LEFT
             if j == 0:
@@ -590,7 +547,7 @@ def add_year_header(doc, year, stats, qs=None):
                 add_inline(pp, val, size=7.9, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
             else:
                 add_inline(pp, val, size=7.7)
-        c = row.cells[6]; cell_shading(c, "F8FAFC" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
+        c = row.cells[6]; cell_shading(c, "FFFFFF" if i % 2 else "FFFFFF"); cell_margins(c, 0.05, 0.05, 0.08, 0.08)
         pp = c.paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(pp, before=0, after=0, line=1.0)
         add_pageref(pp, f"q_{x.id}", "00", size=8.1, color=TEXT, bold=True)
     tip = doc.add_paragraph(); fmt_para(tip, before=4, after=0, line=1.2)
@@ -602,10 +559,7 @@ def add_question_header(doc, q, idx, total=None):
     p.paragraph_format.tab_stops.add_tab_stop(Cm(17.4), WD_TAB_ALIGNMENT.RIGHT)
     # badge
     r = p.add_run(f"  {q.id}  ")
-    set_run_font(r, size=10.5, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
-    r._element.get_or_add_rPr()
-    shd = OxmlElement("w:shd"); shd.set(qn("w:val"), "clear"); shd.set(qn("w:color"), "auto"); shd.set(qn("w:fill"), NAVY)
-    r._element.get_or_add_rPr().append(shd)
+    set_run_font(r, size=10.5, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     r = p.add_run("   ")
     set_run_font(r, size=10.5)
     yr = q.display_year or str(q.year)
@@ -636,12 +590,12 @@ def add_question_box(doc, q):
     tbl = doc.add_table(rows=1, cols=1); tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_width(tbl, 17.4, [17.4]); no_table_borders(tbl)
     cell = tbl.cell(0, 0)
-    cell_shading(cell, "F8FAFC")
+    cell_shading(cell, "FFFFFF")
     cell_borders(cell, left=(TEAL, 24, "single"), top=(BORDER, 4, "single"), bottom=(BORDER, 4, "single"), right=(BORDER, 4, "single"))
     cell_margins(cell, top=0.18, bottom=0.20, left=0.30, right=0.28)
     p0 = cell.paragraphs[0]; fmt_para(p0, before=0, after=3, line=1.0)
     r = p0.add_run("题 目"); set_run_font(r, size=8.2, color=TEAL, bold=True, cn=CN_HEAD, en=EN_HEAD)
-    r = p0.add_run("　PROBLEM"); set_run_font(r, size=7.0, color="9CA3AF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+    pass
     for blk in q.stem:
         if isinstance(blk, str):
             p = cell.add_paragraph(); fmt_para(p, before=0, after=2.5, line=1.34, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
@@ -676,13 +630,13 @@ def add_blank_space(doc, q):
     tbl = doc.add_table(rows=1, cols=1); tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_width(tbl, 17.4, [17.4]); no_table_borders(tbl)
     row = tbl.rows[0]; row_height(row, q.blank_cm, "exact"); prevent_row_split(row)
-    cell = tbl.cell(0, 0); cell_shading(cell, "FCFCFD")
+    cell = tbl.cell(0, 0); cell_shading(cell, "FFFFFF")
     cell_borders(cell, top=("E5E7EB", 4, "dashed"), bottom=("E5E7EB", 4, "dashed"), left=("E5E7EB", 4, "dashed"), right=("E5E7EB", 4, "dashed"))
     cell_margins(cell, top=0.10, bottom=0.08, left=0.28, right=0.28)
     cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
     p0 = cell.paragraphs[0]; fmt_para(p0, before=0, after=1, line=1.0)
     p0.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    r = p0.add_run("作答留白 · 请先独立完成，再看解析"); set_run_font(r, size=7.2, color="9CA3AF", cn=CN_HEAD, en=EN_HEAD)
+    r = p0.add_run("作答留白"); set_run_font(r, size=7.2, color="9CA3AF", cn=CN_HEAD, en=EN_HEAD)
     nlines = 2 if q.blank_cm <= 3.1 else (3 if q.blank_cm <= 3.8 else (4 if q.blank_cm <= 5.0 else 5))
     for i in range(nlines):
         pp = cell.add_paragraph(); fmt_para(pp, before=0, after=0, line=Pt(17.5))
@@ -722,7 +676,7 @@ def add_answer_strip(doc, q):
     tbl = doc.add_table(rows=1, cols=1); tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_width(tbl, 17.4, [17.4]); no_table_borders(tbl)
     cell = tbl.cell(0, 0); cell_shading(cell, LIGHT_AMBER)
-    cell_borders(cell, left=(AMBER_B, 24, "single"), top=("FDE68A", 4, "single"), bottom=("FDE68A", 4, "single"), right=("FDE68A", 4, "single"))
+    cell_borders(cell, left=(AMBER_B, 24, "single"), top=("D9E2EC", 4, "single"), bottom=("D9E2EC", 4, "single"), right=("D9E2EC", 4, "single"))
     cell_margins(cell, top=0.12, bottom=0.12, left=0.28, right=0.26)
     p = cell.paragraphs[0]; fmt_para(p, before=0, after=0, line=1.25)
     r = p.add_run("答案速览　"); set_run_font(r, size=9.0, color=AMBER, bold=True, cn=CN_HEAD, en=EN_HEAD)
@@ -774,7 +728,7 @@ def _render_method_in_cell(cell, state, m, mi, compact=False):
     eq_half = 15.5 if compact else 17
     mp = _cell_add_para(cell, state)
     fmt_para(mp, before=0 if mi == 1 else (3.0 if compact else 4.0), after=1.6 if compact else 2.0, line=1.14, keep_next=True)
-    shade_paragraph(mp, "F1F7F6")
+    shade_paragraph(mp, "FFFFFF")
     para_borders(mp, left=(TEAL, 18), space=4)
     mp.paragraph_format.left_indent = Cm(0.22)
     r = mp.add_run(f"解法{mi}　"); set_run_font(r, size=8.2, color=AMBER, bold=True, cn=CN_HEAD, en=EN_HEAD)
@@ -783,6 +737,9 @@ def _render_method_in_cell(cell, state, m, mi, compact=False):
     r = mp.add_run(tagtxt); set_run_font(r, size=7.1, color=TEAL_D, cn=CN_HEAD, en=EN_HEAD)
     for blk in m.body:
         if isinstance(blk, str):
+            blk = _clean_redundant(blk)
+            if not blk:
+                continue
             p = _cell_add_para(cell, state); fmt_para(p, before=0, after=after, line=lh, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
             add_inline(p, blk, size=fs)
         elif isinstance(blk, tuple) and blk[0] == "eq":
@@ -794,14 +751,17 @@ def _render_method_in_cell(cell, state, m, mi, compact=False):
                 add_inline(p, "$" + blk[1] + "$", size=8.8)
         elif isinstance(blk, tuple) and blk[0] == "bullet":
             p = _cell_add_para(cell, state); fmt_para(p, before=0, after=after, line=lh, left=0.30, hanging=0.28, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
+            btxt = _clean_redundant(blk[1])
+            if not btxt:
+                continue
             r = p.add_run("• "); set_run_font(r, size=fs, color=TEAL, bold=True)
-            add_inline(p, blk[1], size=fs)
+            add_inline(p, btxt, size=fs)
         elif isinstance(blk, tuple) and blk[0] == "sub":
             p = _cell_add_para(cell, state); fmt_para(p, before=2, after=1.4, line=1.18, keep_next=True)
             add_inline(p, blk[1], size=9.1, color=TEAL_D, bold=True)
         elif isinstance(blk, tuple) and blk[0] == "quote":
             p = _cell_add_para(cell, state); fmt_para(p, before=1, after=2.4, line=1.2, left=0.08, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
-            shade_paragraph(p, "F8FAFC"); para_borders(p, left=(AMBER_B, 12), space=5)
+            shade_paragraph(p, "FFFFFF"); para_borders(p, left=(AMBER_B, 12), space=5)
             add_inline(p, blk[1], size=8.6, color=MUTED)
 
 
@@ -814,11 +774,14 @@ def _render_notes_in_cell(cell, state, q, compact=False):
     np_.paragraph_format.left_indent = Cm(0.22)
     r = np_.add_run("方法点评与易错提醒"); set_run_font(r, size=9.2, color=AMBER, bold=True, cn=CN_HEAD, en=EN_HEAD)
     for note in q.notes:
+        note = _clean_redundant(note)
+        if not note:
+            continue
         p = _cell_add_para(cell, state); fmt_para(p, before=0, after=after, line=lh, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
         add_inline(p, note, size=fs)
     if q.caution:
         p = _cell_add_para(cell, state); fmt_para(p, before=1, after=after, line=lh, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
-        shade_paragraph(p, "FEF2F2"); para_borders(p, left=(ROSE, 14), space=5)
+        shade_paragraph(p, "FFFFFF"); para_borders(p, left=(ROSE, 14), space=5)
         add_inline(p, "**易错警示：**" + q.caution, size=fs, color=ROSE)
 
 
@@ -829,11 +792,11 @@ def add_analysis_section(doc, q):
     set_cols(sec, 1, False)
     p = doc.add_paragraph(); fmt_para(p, before=0, after=5, line=1.1, keep_next=True)
     shade_paragraph(p, LIGHT_TEAL)
-    para_borders(p, left=(TEAL, 24), top=("CFEAE5", 4), bottom=("CFEAE5", 4), right=("CFEAE5", 4), space=3)
+    para_borders(p, left=(TEAL, 24), top=("D9E2EC", 4), bottom=("D9E2EC", 4), right=("D9E2EC", 4), space=3)
     p.paragraph_format.left_indent = Cm(0.12); p.paragraph_format.right_indent = Cm(0.08)
     r = p.add_run("多解精析"); set_run_font(r, size=10.5, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
     r = p.add_run(f"　共 {len(q.methods)} 条路径"); set_run_font(r, size=8.2, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
-    r = p.add_run("　｜　先看每一条思路的“入口”，再对照完整步骤"); set_run_font(r, size=8.0, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
+    pass
     # decide split of method blocks between columns by estimated height
     weights = [_est_block_height(m) for m in q.methods]
     notes_w = (_est_notes_height(q) if (q.notes or q.caution) else 0.0)
@@ -867,7 +830,7 @@ def add_analysis_section(doc, q):
         cell_margins(c, 0.02, 0.04, 0.0, 0.0)
     # central divider: right border of left cell
     tcPr = lc._tc.get_or_add_tcPr(); borders = OxmlElement("w:tcBorders")
-    for side, spec in [("top", ("auto", 0, "nil")), ("left", ("auto", 0, "nil")), ("bottom", ("auto", 0, "nil")), ("right", ("94A3B8", 8, "single"))]:
+    for side, spec in [("top", ("auto", 0, "nil")), ("left", ("auto", 0, "nil")), ("bottom", ("auto", 0, "nil")), ("right", ("CBD5E1", 8, "single"))]:
         el = OxmlElement("w:" + side); el.set(qn("w:val"), spec[2]); el.set(qn("w:sz"), str(spec[1])); el.set(qn("w:space"), "0"); el.set(qn("w:color"), spec[0]); borders.append(el)
     tcPr.append(borders)
     cell_borders(rc, top=("auto", 0, "nil"), left=("auto", 0, "nil"), bottom=("auto", 0, "nil"), right=("auto", 0, "nil"))
@@ -939,15 +902,15 @@ def render_appendix(doc, examples, formula_sections):
         t = doc.add_table(rows=1, cols=3); t.alignment = WD_TABLE_ALIGNMENT.CENTER
         set_table_width(t, 17.4, [3.2, 7.4, 6.8]); no_table_borders(t)
         for j, h in enumerate(["名称/条件", "公式或结论", "说明/适用提醒"]):
-            c = t.cell(0, j); cell_shading(c, NAVY); cell_margins(c, 0.07, 0.07, 0.12, 0.12)
+            c = t.cell(0, j); cell_shading(c, "FFFFFF"); cell_borders(c, bottom=(BORDER, 8, "single")); cell_margins(c, 0.07, 0.07, 0.12, 0.12)
             pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=1.0)
-            rr = pp.add_run(h); set_run_font(rr, size=8.4, color="FFFFFF", bold=True, cn=CN_HEAD, en=EN_HEAD)
+            rr = pp.add_run(h); set_run_font(rr, size=8.4, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
         set_repeat_header(t.rows[0])
         for ri, row in enumerate(rows, start=1):
             new_row = t.add_row(); prevent_row_split(new_row)
             rowcells = new_row.cells
             for j, val in enumerate(row):
-                c = rowcells[j]; cell_shading(c, "F8FAFC" if ri % 2 else "FFFFFF"); cell_margins(c, 0.06, 0.06, 0.10, 0.10)
+                c = rowcells[j]; cell_shading(c, "FFFFFF" if ri % 2 else "FFFFFF"); cell_margins(c, 0.06, 0.06, 0.10, 0.10)
                 pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=1.18, align=WD_ALIGN_PARAGRAPH.LEFT)
                 add_inline(pp, val, size=8.3)
     # closing note

@@ -14,7 +14,7 @@ plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["mathtext.fontset"] = "stix"
 INK = "#1F2937"; MUTED = "#4B5563"; GRID = "#E5E7EB"
-TEAL = "#0F766E"; CORAL = "#C8553D"; BLUE = "#3B5BDB"; PUR = "#7C3AED"; AMB = "#D97706"; GREEN = "#15803D"
+TEAL = "#334E68"; CORAL = "#486581"; BLUE = "#627D98"; PUR = "#829AB1"; AMB = "#9FB3C8"; GREEN = "#BCCCDC"
 
 
 def make_stats_chart(stats, questions, examples):
@@ -25,7 +25,7 @@ def make_stats_chart(stats, questions, examples):
     ax = fig.add_subplot(gs[0, 0])
     years = sorted(stats["years"].keys(), reverse=True)
     cats = ["切线", "单调性", "极值最值", "零点", "不等式", "抽象函数", "综合"]
-    colors = {"切线": TEAL, "单调性": BLUE, "极值最值": AMB, "零点": CORAL, "不等式": PUR, "抽象函数": GREEN, "综合": "#64748B"}
+    colors = {"切线": "#102A43", "单调性": "#334E68", "极值最值": "#486581", "零点": "#627D98", "不等式": "#829AB1", "抽象函数": "#9FB3C8", "综合": "#BCCCDC"}
     bottom = np.zeros(len(years))
     for cat in cats:
         vals = np.array([sum(1 for q in questions if q.year == y and q.curve == cat) for y in years])
@@ -55,7 +55,7 @@ def make_stats_chart(stats, questions, examples):
     cnt = Counter(q.qtype for q in questions)
     vals = [cnt.get(k, 0) for k in order]
     ypos = np.arange(len(order))[::-1]
-    ax.barh(ypos, vals, color=[TEAL, AMB, PUR, CORAL], height=0.54)
+    ax.barh(ypos, vals, color=["#334E68", "#486581", "#627D98", "#829AB1"], height=0.54)
     for yp, v in zip(ypos, vals):
         ax.text(v + 0.35, yp, f"{v}", va="center", color=INK, fontsize=11, fontweight="bold")
     ax.set_yticks(ypos); ax.set_yticklabels(order, fontsize=11, color=INK)
@@ -73,7 +73,7 @@ def make_stats_chart(stats, questions, examples):
     labels = [f"{c}　{METHOD_NAMES[c]}" for c, _ in items]
     vals = [v for _, v in items]
     ypos = np.arange(len(items))
-    ax.barh(ypos, vals, color=TEAL, height=0.62, alpha=0.92)
+    ax.barh(ypos, vals, color="#486581", height=0.62, alpha=0.95)
     for yp, v in zip(ypos, vals):
         ax.text(v + 0.25, yp, str(v), va="center", color=INK, fontsize=10.0)
     ax.set_yticks(ypos); ax.set_yticklabels(labels, fontsize=10.2, color=INK)
