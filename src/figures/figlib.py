@@ -19,19 +19,19 @@ INK = "#1F2937"
 MUTED = "#6B7280"
 GRID = "#E5E7EB"
 FRAME = "#9CA3AF"
-ELL = "#C8553D"      # ellipse
-HYP = "#0F766E"      # hyperbola
-PAR = "#3B5BDB"      # parabola
+ELL = "#B91C1C"      # ellipse
+HYP = "#1D4ED8"      # hyperbola
+PAR = "#2563EB"      # parabola
 LINE = "#374151"
-ACC = "#D97706"      # accent / key lines
-PURPLE = "#7C3AED"
-CYAN = "#0891B2"
-PINK = "#DB2777"
-GREEN = "#15803D"
+ACC = "#DC2626"      # accent / key lines
+PURPLE = "#1E40AF"
+CYAN = "#3B82F6"
+PINK = "#B91C1C"
+GREEN = "#2563EB"
 FILL_BLUE = "#DBEAFE"
-FILL_AMBER = "#FEF3C7"
-FILL_ROSE = "#FFE4E6"
-FILL_TEAL = "#CCFBF1"
+FILL_AMBER = "#FEE2E2"
+FILL_ROSE = "#FEE2E2"
+FILL_TEAL = "#DBEAFE"
 
 
 def new_fig(ncols=1, nrows=1, width=10.0, height=4.9, wspace=0.16, hspace=0.25, width_ratios=None):
