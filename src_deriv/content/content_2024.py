@@ -4,7 +4,7 @@ from .model import Question, Method
 
 QUESTIONS = [
     Question(
-        id="Q07", year=2024, paper="全国甲（文/理）", paper_full="2024年普通高等学校招生全国统一考试数学（全国甲卷·文/理）",
+        id="Q07", year=2024, paper="全国甲卷（文/理）", paper_full="2024年普通高等学校招生全国统一考试数学（全国甲卷·文/理）",
         qno="文7/理6", qtype="单选", score=5, curve="切线", difficulty="基础",
         stem=[
             r"设函数 $f(x)=\dfrac{e^x+2\sin x}{1+x^2}$，则曲线 $y=f(x)$ 在点 $(0,1)$ 处的切线与两坐标轴所围成的三角形的面积为（　　）",
@@ -170,7 +170,7 @@ QUESTIONS = [
             r"若曲线 $y=e^x+x$ 在点 $(0,1)$ 处的切线也是曲线 $y=\ln(x+1)+a$ 的切线，则 $a=$ $\underline{\qquad\qquad}$。",
         ],
         answer=r"$\ln2$", short_answer=r"$\ln2$", fig="q11.png",
-        fig_caption=r"公切线 $y=2x+1$：与 $y=e^x+x$ 切于 $(0,1)$，与 $y=\ln(x+1)+\ln2$ 切于 $\left(-\frac12,\ln2\right)$",
+        fig_caption=r"公切线 $y=2x+1$：与 $y=e^x+x$ 切于 $(0,1)$，与 $y=\ln(x+1)+\ln2$ 切于 $\left(-\frac12,0\right)$",
         blank_cm=2.8, topics="切线方程；公切线；设切点；对数求导",
         methods=[
             Method("先求已知切线，再设第二条曲线的切点", ["M01", "M02"], [
@@ -252,7 +252,7 @@ QUESTIONS = [
                 r"令 $t=x+b>0$，则 $x+a=t+(a-b)$。记 $c=a-b$，条件化为",
                 ("eq", r"(t+c)\ln t\ge0\quad(\forall t>0)."),
                 r"$\ln t$ 在 $t=1$ 处变号，故 $t+c$ 也必须在 $t=1$ 处变号：$1+c=0$，即 $c=-1$，也就是 $a-b=-1$。",
-                r"（若 $c>-1$，取 $t\in(1,1+c)$ 则 $t+c>0$、$\ln t<0$，乘积为负；若 $c<-1$，取 $t\in(1+c,1)$ 则 $t+c<0$、$\ln t<0$，乘积为正，不满足 $\ge0$；故只有 $c=-1$。）",
+                r"（若 $c>-1$，则 $1+c>0$，取 $t\in(0,1)$ 充分接近 $1$，有 $t+c>0$ 而 $\ln t<0$，乘积为负；若 $c<-1$，则 $1+c<0$，取 $t>1$ 充分接近 $1$，有 $t+c<0$ 而 $\ln t>0$，乘积为负；故只有 $c=-1$。）",
                 r"于是 $a=b-1$，$a^2+b^2=(b-1)^2+b^2$ 的最小值为原点到直线 $a-b+1=0$ 距离的平方：",
                 ("eq", r"d=\frac{1}{\sqrt2}\Longrightarrow a^2+b^2\ge d^2=\frac12."),
                 r"选 C。",
@@ -389,7 +389,7 @@ QUESTIONS = [
                 r"由 $f(0)=0$，必要条件先从 $x\to0^+$ 看。展开：",
                 ("eq", r"f(x)=(1-ax)\left(x-\frac{x^2}{2}+o(x^2)\right)-x=\left(-a-\frac12\right)x^2+o(x^2)."),
                 r"若 $a>-\dfrac12$，则 $-a-\dfrac12<0$，$x$ 充分小时 $f(x)<0$，不合题意。故必须 $a\le-\dfrac12$。",
-                r"下面证充分性。当 $a\le-\dfrac12$ 且 $x>0$ 时，由 $1-ax\ge1+\dfrac x2>0$（若 $1-ax\le0$？$a<0$ 时 $1-ax>0$ 恒成立），故只需证 $a=-\dfrac12$ 的情形：",
+                r"下面证充分性。当 $a\le-\dfrac12$ 且 $x>0$ 时，因 $a\le-\dfrac12<0$，有 $1-ax>1>0$，故只需证 $a=-\dfrac12$ 的情形：",
                 ("eq", r"f(x)\ge\left(1+\frac x2\right)\ln(1+x)-x."),
                 r"设 $t=1+x>1$，则右边为 $\dfrac{t+1}{2}\ln t-(t-1)$。令 $h(t)=\ln t-\dfrac{2(t-1)}{t+1}$，则 $h(1)=0$，且",
                 ("eq", r"h'(t)=\frac1t-\frac4{(t+1)^2}=\frac{(t-1)^2}{t(t+1)^2}\ge0."),

@@ -363,7 +363,7 @@ def add_indexes(doc, stats, examples):
             else:
                 add_inline(pp, val, size=7.6)
     p = doc.add_paragraph(); fmt_para(p, before=4, after=0, line=1.1)
-    add_inline(p, "读法示例：Q01 使用 M01、M02 等方法，表示该题解析包含“导数定义与切线方程”“过点切线与公切线”；附录 A 的补充例题用 A1—A4 标注，属于“正题使用较少、以例题补足”的方法。", size=7.8, color=MUTED)
+    add_inline(p, "读法示例：Q01 使用 M01、M22 等方法，表示该题解析包含“导数定义与切线方程”“选项验证与特殊值排除”；附录 A 的补充例题用 A1—A4 标注，属于“正题使用较少、以例题补足”的方法。", size=7.8, color=MUTED)
 
 
 # ------------------------------------------------------------------ part dividers

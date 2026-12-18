@@ -183,12 +183,12 @@ def q10():
 
 def q11():
     fig, ax = fl.new_fig(1, 1, width=9.2, height=4.4)
-    ax_style(ax, (-1.25, 1.15), (-0.4, 4.4), r"公切线 $y=2x+1$：切 $y=e^x+x$ 于 $(0,1)$，切 $y=\ln(x+1)+\ln2$ 于 $(-\frac{1}{2},\ln2)$")
+    ax_style(ax, (-1.25, 1.15), (-0.4, 4.4), r"公切线 $y=2x+1$：切 $y=e^x+x$ 于 $(0,1)$，切 $y=\ln(x+1)+\ln2$ 于 $(-\frac{1}{2},0)$")
     plot(ax, lambda x: np.exp(x)+x, (-1.25, 1.05), CORAL, label=r"$y=e^x+x$")
     plot(ax, lambda x: np.log(x+1)+np.log(2), (-0.9, 1.15), TEAL, label=r"$y=\ln(x+1)+\ln2$")
     plot(ax, lambda x: 2*x+1, (-1.1, 1.1), AMBER, lw=2.0, label=r"$y=2x+1$")
     pt(ax, 0, 1, r"$(0,1)$", color=CORAL, offset=(8, 7))
-    pt(ax, -0.5, np.log(2), r"$(-\frac{1}{2},\ln2)$", color=TEAL, offset=(-12, 10), fs=8.6)
+    pt(ax, -0.5, 0.0, r"$(-\frac{1}{2},0)$", color=TEAL, offset=(-12, 10), fs=8.6)
     legend(ax, "upper left")
     fl.save(fig, OUT / "q11.png", dpi=200)
 

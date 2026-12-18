@@ -78,7 +78,7 @@ def make_stats_chart(stats, questions, examples):
         ax.text(v + 0.25, yp, str(v), va="center", color=INK, fontsize=10.0)
     ax.set_yticks(ypos); ax.set_yticklabels(labels, fontsize=10.2, color=INK)
     ax.set_xlim(0, max(vals) + 2.6)
-    ax.set_title("(c) 正题方法使用频次 Top 12（按解析块计；同题可重复使用多种方法）", fontsize=12.2, color=INK, loc="left", fontweight="bold", pad=8)
+    ax.set_title("(c) 正题方法使用频次 Top 12（按题目计；同题可对应多种方法）", fontsize=12.2, color=INK, loc="left", fontweight="bold", pad=8)
     ax.tick_params(axis="x", colors=MUTED, labelsize=9.6)
     ax.grid(axis="x", color=GRID, linewidth=0.7); ax.set_axisbelow(True)
     for sp in ["top", "right"]:

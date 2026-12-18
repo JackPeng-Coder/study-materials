@@ -250,7 +250,7 @@ def add_front_matter(doc, stats):
         p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(p, before=2, after=2)
         add_picture_fit(p, stats_img, max_w=16.2, max_h=9.5)
         cap = doc.add_paragraph(); cap.alignment = WD_ALIGN_PARAGRAPH.CENTER; fmt_para(cap, before=0, after=8)
-        r = cap.add_run("图 0-1　2022—2026 年全国卷圆锥曲线真题的年份、曲线类型与题型分布"); set_run_font(r, size=8.4, color=MUTED)
+        r = cap.add_run("图 0-1　2022—2026 年全国卷圆锥曲线真题的年份、曲线类型、题型与方法使用频次分布"); set_run_font(r, size=8.4, color=MUTED)
     # key insights in 2-col table
     p = doc.add_paragraph(); fmt_para(p, before=9, after=3, line=1.2, keep_next=True)
     r = p.add_run("表 0-1　分年份统计"); set_run_font(r, size=10.0, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
@@ -309,7 +309,7 @@ def add_indexes(doc, stats, examples):
         rr = pp.add_run(h); set_run_font(rr, size=8.2, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     set_repeat_header(t.rows[0])
     for i, q in enumerate(QUESTIONS, start=1):
-        row = t.add_row()
+        row = t.add_row(); prevent_row_split(row)
         vals = [q.id, str(q.year), short_paper(q.paper), q.qno, f"{q.qtype}/{q.score}", q.curve, q.topics,
                 " ".join(q.method_codes), q.short_answer or q.answer]
         for j, val in enumerate(vals):
@@ -347,7 +347,7 @@ def add_indexes(doc, stats, examples):
         rr = pp.add_run(h); set_run_font(rr, size=8.0, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
     set_repeat_header(mt.rows[0])
     for i, (code, name, desc, use) in enumerate(METHODS, start=1):
-        row = mt.add_row()
+        row = mt.add_row(); prevent_row_split(row)
         qids = stats["method_usage"].get(code, [])
         aids = stats["appendix_usage"].get(code, [])
         ids = "、".join(qids + aids) if (qids or aids) else "—"
@@ -792,6 +792,31 @@ def _render_notes_in_cell(cell, state, q, compact=False):
 
 
 def add_analysis_section(doc, q):
+    # Long analyses are split into two self-contained pages before any section is created.
+    _w0 = [_est_block_height(m) for m in q.methods]
+    _n0 = (_est_notes_height(q) if (q.notes or q.caution) else 0.0)
+    if sum(_w0) + _n0 > 60 and not getattr(q, "_split_done", False):
+        import copy
+        target = (sum(_w0) + _n0) * 0.50
+        cut, acc = 1, 0.0
+        for i, w in enumerate(_w0[:-1], start=1):
+            if acc + w > target:
+                break
+            acc += w
+            cut = i
+        cut = max(1, min(len(q.methods) - 1, cut))
+        q1 = copy.copy(q); q2 = copy.copy(q)
+        q1.methods = q.methods[:cut]; q2.methods = q.methods[cut:]
+        q1.notes = []; q1.caution = None
+        for qq, part, off in ((q1, 1, 0), (q2, 2, cut)):
+            qq._split_done = True
+            qq._part = part
+            qq._count_override = len(q.methods)
+            qq._num_offset = off
+            qq._force_compact = True
+        add_analysis_section(doc, q1)
+        add_analysis_section(doc, q2)
+        return
     # each analysis starts on a new page; 1-column section, then a 2-column table with a central divider
     sec = doc.add_section(WD_SECTION.NEW_PAGE)
     set_page(sec)
@@ -800,13 +825,38 @@ def add_analysis_section(doc, q):
     shade_paragraph(p, LIGHT_TEAL)
     para_borders(p, left=(TEAL, 24), top=("D9E2EC", 4), bottom=("D9E2EC", 4), right=("D9E2EC", 4), space=3)
     p.paragraph_format.left_indent = Cm(0.12); p.paragraph_format.right_indent = Cm(0.08)
-    r = p.add_run("多解精析"); set_run_font(r, size=10.5, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
-    r = p.add_run(f"　共 {len(q.methods)} 条路径"); set_run_font(r, size=8.2, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
-    pass
     # decide split of method blocks between columns by estimated height
     weights = [_est_block_height(m) for m in q.methods]
     notes_w = (_est_notes_height(q) if (q.notes or q.caution) else 0.0)
     total = sum(weights) + notes_w
+    # Long analyses (Q32, Q37) would split their single two-column table across
+    # pages, breaking left/right reading order; split them at a method boundary
+    # into two self-contained pages instead.
+    if total > 60 and not getattr(q, "_split_done", False):
+        import copy
+        target = total * 0.50
+        cut, acc = 1, 0.0
+        for i, w in enumerate(weights[:-1], start=1):
+            if acc + w > target:
+                break
+            acc += w
+            cut = i
+        cut = max(1, min(len(q.methods) - 1, cut))
+        q1 = copy.copy(q); q2 = copy.copy(q)
+        q1.methods = q.methods[:cut]; q2.methods = q.methods[cut:]
+        q1.notes = []; q1.caution = None
+        for qq, part, off in ((q1, 1, 0), (q2, 2, cut)):
+            qq._split_done = True
+            qq._part = part
+            qq._count_override = len(q.methods)
+            qq._num_offset = off
+            qq._force_compact = True
+        add_analysis_section(doc, q1)
+        add_analysis_section(doc, q2)
+        return
+    r = p.add_run("多解精析" + ("（续）" if getattr(q, "_part", 1) == 2 else "")); set_run_font(r, size=10.5, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
+    r = p.add_run(f"　共 {getattr(q, '_count_override', len(q.methods))} 条路径"); set_run_font(r, size=8.2, color=MUTED, cn=CN_HEAD, en=EN_HEAD)
+    pass
     best_k, best_diff = 1, 1e9
     left_w = 0.0
     for k in range(1, len(q.methods) + 1):
@@ -821,9 +871,10 @@ def add_analysis_section(doc, q):
             best_diff, best_k = diff, k
     if best_k >= len(q.methods) and not (q.notes or q.caution):
         best_k = max(1, len(q.methods) - 1)
-    compact = q.id in {"Q04", "Q33", "Q38", "Q39", "Q43"}
-    left_methods = list(enumerate(q.methods[:best_k], start=1))
-    right_methods = list(enumerate(q.methods[best_k:], start=best_k + 1))
+    compact = q.id in {"Q04", "Q33", "Q38", "Q39", "Q43"} or total > 56 or getattr(q, "_force_compact", False)
+    num_off = getattr(q, "_num_offset", 0)
+    left_methods = list(enumerate(q.methods[:best_k], start=1 + num_off))
+    right_methods = list(enumerate(q.methods[best_k:], start=best_k + 1 + num_off))
     if not right_methods:
         # put notes in right column, all methods left (only when notes exist)
         right_notes_only = True
@@ -902,6 +953,8 @@ def render_appendix(doc, examples, formula_sections):
     add_inline(ip, "本附录把全书反复用到的公式、结论按“定义与方程—焦点与焦半径—直线与弦—定点定值与最值—拓展工具”整理成表，便于考前回看。使用二级结论时，解答题中应先用一两行说明其来源，再代入使用。", size=9.5)
     for si, (stitle, rows) in enumerate(formula_sections):
         hp = doc.add_paragraph(); fmt_para(hp, before=8 if si else 2, after=3, line=1.15, keep_next=True)
+        if si == 2:
+            hp.paragraph_format.page_break_before = True
         shade_paragraph(hp, LIGHT_TEAL); para_borders(hp, left=(TEAL, 18), space=4)
         hp.paragraph_format.left_indent = Cm(0.1)
         r = hp.add_run(stitle); set_run_font(r, size=10.0, color=TEAL_D, bold=True, cn=CN_HEAD, en=EN_HEAD)
@@ -913,7 +966,8 @@ def render_appendix(doc, examples, formula_sections):
             rr = pp.add_run(h); set_run_font(rr, size=8.4, color=NAVY, bold=True, cn=CN_HEAD, en=EN_HEAD)
         set_repeat_header(t.rows[0])
         for ri, row in enumerate(rows, start=1):
-            rowcells = t.add_row().cells
+            new_row = t.add_row(); prevent_row_split(new_row)
+            rowcells = new_row.cells
             for j, val in enumerate(row):
                 c = rowcells[j]; cell_shading(c, "FFFFFF" if ri % 2 else "FFFFFF"); cell_margins(c, 0.06, 0.06, 0.10, 0.10)
                 pp = c.paragraphs[0]; fmt_para(pp, before=0, after=0, line=1.18, align=WD_ALIGN_PARAGRAPH.LEFT)
