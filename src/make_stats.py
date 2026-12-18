@@ -14,7 +14,7 @@ plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["mathtext.fontset"] = "stix"
 INK = "#1F2937"; MUTED = "#4B5563"; GRID = "#E5E7EB"
-TEAL = "#1D4ED8"; ELL = "#B91C1C"; HYP = "#1D4ED8"; PAR = "#60A5FA"; PUR = "#F87171"; AMB = "#B91C1C"
+TEAL = "#1E3A5F"; ELL = "#B04A3A"; HYP = "#1E3A5F"; PAR = "#4C6F91"; PUR = "#D08B7F"; AMB = "#4C6F91"
 
 
 def make_stats_chart(stats, questions, examples):
@@ -52,7 +52,7 @@ def make_stats_chart(stats, questions, examples):
     cnt = Counter(q.qtype for q in questions)
     vals = [cnt.get(k, 0) for k in order]
     ypos = np.arange(len(order))[::-1]
-    ax.barh(ypos, vals, color=["#1D4ED8", "#B91C1C", "#3B82F6", "#DC2626"], height=0.54)
+    ax.barh(ypos, vals, color=["#1E3A5F", "#B04A3A", "#4C6F91", "#D08B7F"], height=0.54)
     for yp, v in zip(ypos, vals):
         ax.text(v + 0.35, yp, f"{v}", va="center", color=INK, fontsize=11, fontweight="bold")
     ax.set_yticks(ypos); ax.set_yticklabels(order, fontsize=11, color=INK)
@@ -69,7 +69,7 @@ def make_stats_chart(stats, questions, examples):
     labels = [f"{c}　{METHOD_NAMES[c]}" for c, _ in items]
     vals = [v for _, v in items]
     ypos = np.arange(len(items))
-    ax.barh(ypos, vals, color="#1D4ED8", height=0.62, alpha=0.96)
+    ax.barh(ypos, vals, color="#1E3A5F", height=0.62, alpha=0.96)
     for yp, v in zip(ypos, vals):
         ax.text(v + 0.25, yp, str(v), va="center", color=INK, fontsize=10.5)
     ax.set_yticks(ypos); ax.set_yticklabels(labels, fontsize=10.8, color=INK)

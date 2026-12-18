@@ -15,8 +15,8 @@ OUT = ROOT / "assets_deriv" / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
 INK, MUTED, GRID, FRAME = fl.INK, fl.MUTED, fl.GRID, fl.FRAME
-TEAL, CORAL, BLUE, AMBER, PURPLE, GREEN = "#1D4ED8", "#B91C1C", "#2563EB", "#1E40AF", "#1E3A8A", "#3B82F6"
-LIGHT_TEAL, LIGHT_AMBER, LIGHT_BLUE = "#EFF6FF", "#FEF2F2", "#EFF6FF"
+TEAL, CORAL, BLUE, AMBER, PURPLE, GREEN = "#1E3A5F", "#B04A3A", "#4C6F91", "#2F4F73", "#2F4F73", "#7C97B0"
+LIGHT_TEAL, LIGHT_AMBER, LIGHT_BLUE = "#EEF3F8", "#F5E3DE", "#EEF3F8"
 
 
 def ax_style(ax, xlim, ylim, title=None, xlabel="$x$", ylabel="$y$"):
